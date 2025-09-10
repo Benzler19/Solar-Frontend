@@ -1,0 +1,84 @@
+import * as React from "react";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Typography from "@mui/material/Typography";
+import Grid from "@mui/material/Grid";
+import FlashOnIcon from '@mui/icons-material/FlashOn';
+import Tooltip from '@mui/material/Tooltip';
+import { useEffect,useState } from "react"
+import { useSession } from "next-auth/react"
+import Router from "next/router"
+import Avatar from '@mui/material/Avatar';
+interface Device {
+  ischecked: boolean
+  uuid?: string | undefined
+  project_id?: string | undefined
+  device_id?: string | undefined
+  device_topic?: string | undefined
+  device_type_id?: string | undefined
+  device_district?: string | undefined
+  device_lat?: string | undefined
+  device_lng?: string | undefined
+  device_brightness?: string
+  device_status?: boolean
+  power_status?: boolean
+  datetime?: string | undefined
+  gateway_id?: string | undefined
+}
+
+type Props = {
+  title: String;
+  selectedPhase: any;
+};
+
+
+
+const Cardheader = ({  title,selectedPhase }: Props) => {
+  return (
+    <Typography sx={{ fontSize: 20 , fontWeight:"bold" }} color="text.secondary" gutterBottom>
+      {title}
+    </Typography>
+  );
+};
+
+export default function SolarOn({ title,selectedPhase }: Props) {
+  const [devices, setDevice] = useState<Device[]>([])
+  const [isDataFetched, setIsDataFetched] = useState(false); 
+  const fetchdetail = async () => {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_KEY}/lamp_data_left`)
+    const json: Device[] = await res.json()
+    const filteredData = json.filter((row) => (new Date().getTime() - new Date(row.datetime ?? '').getTime()) / 3600000 <=
+    1 );
+    setDevice(filteredData);
+  }
+  const filteredProjects = devices.filter((project) => {
+    return selectedPhase === "" || project.gateway_id === selectedPhase;
+  });
+  useEffect(() => {
+    if (!isDataFetched) { 
+      fetchdetail();
+    }
+  }, [isDataFetched]);
+
+  return (
+    <>
+        <Grid item xl={3}>
+            <Card>
+            <Tooltip disableFocusListener title="ออนไลน์ทั้งหมด">
+                <CardContent>
+                  <Cardheader title={"ออนไลน์"} selectedPhase={selectedPhase}/>
+                    <div style={{display:"flex"}}>
+                      {/* ห้ามลบ */}
+                        <Avatar alt="Remy Sharp" src="/assets/img/on.png" sx={{ width: 24, height: 24 }}/>&nbsp;&nbsp;{filteredProjects.length}
+                        {/* ห้ามลบ */}
+                        {/* Make */}
+                        {/* <Avatar alt="Remy Sharp" src="/assets/img/on.png" sx={{ width: 24, height: 24 }}/>&nbsp;&nbsp;280 */}
+                        {/* Make */}
+                    </div>
+                </CardContent>
+            </Tooltip>
+            </Card>
+        </Grid>
+    </>
+  );
+}
